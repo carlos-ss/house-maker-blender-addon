@@ -17,78 +17,79 @@ import bpy
 import math
 from bpy_extras import view3d_utils
 from bpy.app.handlers import persistent
+from bpy.props import EnumProperty, FloatProperty, StringProperty
+
 
 @persistent
 def auto_start_click_detector(dummy):
-    print(">>> auto_start_click_detector called")
+
     wm = bpy.context.window_manager
 
     for window in wm.windows:
         screen = window.screen
         for area in screen.areas:
             if area.type == 'VIEW_3D':
-                # 🔽 find the WINDOW region of this 3D view
+                
                 for region in area.regions:
                     if region.type == 'WINDOW':
                         print(">>> modal started in VIEW_3D WINDOW region")
                         with bpy.context.temp_override(
                             window=window,
                             area=area,
-                            region=region,   # 👈 THIS is the missing bit
+                            region=region,   
                         ):
                             bpy.ops.view3d.modal_click_detector('INVOKE_DEFAULT')
-                        return  # start it once and bail
-
+                        return 
 
 # Properties
 
 class HOUSEMAKER_Properties(bpy.types.PropertyGroup):
-    offset_x: bpy.props.FloatProperty(
+    offset_x: FloatProperty(
         name="Offset X",
         description="Offset in the X direction",
         default=0.0,
     )  # type: ignore
 
-    offset_y: bpy.props.FloatProperty(
+    offset_y: FloatProperty(
         name="Offset Y",
         description="Offset in the Y direction",
         default=0.0,
     )  # type: ignore
 
-    offset_z: bpy.props.FloatProperty(
+    offset_z: FloatProperty(
         name="Offset Z",
         description="Offset in the Z direction",
         default=0.0,
     )  # type: ignore
 
-    name : bpy.props.StringProperty(
+    name : StringProperty(
         name="Object Name",
         description="Name of the house object",
         default="HouseObject",
     )  # type: ignore
 
-    roof_width: bpy.props.FloatProperty(
+    roof_width: FloatProperty(
         name="Roof Width",
         description="Width of the roof (X axis)",
         default=2.0,
         min=0.0,
     )  # type: ignore
 
-    roof_depth: bpy.props.FloatProperty(
+    roof_depth: FloatProperty(
         name="Roof Depth",
         description="Depth of the roof (Y axis)",
         default=2.0,
         min=0.0,
     )  # type: ignore
 
-    wall_height: bpy.props.FloatProperty(
+    wall_height: FloatProperty(
         name="Wall Height",
         description="Height where the roof starts (Z axis)",
         default=1.0,
         min=0.0,
     )  # type: ignore
 
-    roof_pitch: bpy.props.FloatProperty(
+    roof_pitch: FloatProperty(
         name="Roof Pitch (deg)",
         description="Angle of the roof in degrees",
         default=30.0,
@@ -272,9 +273,9 @@ class HOUSEMAKER_OT_add_roof(bpy.types.Operator):
         self.report({'INFO'}, f"Added roof: {obj.name}")
         return {'FINISHED'}
 
-# Panel
+# Panels 
 
-
+# main UI panel
 class HOUSEMAKER_PT_main_panel(bpy.types.Panel):
     bl_label = "House Maker"
     bl_idname = "HOUSEMAKER_PT_main_panel"
@@ -284,20 +285,125 @@ class HOUSEMAKER_PT_main_panel(bpy.types.Panel):
 
 
     def draw(self, context):
+    
         layout = self.layout
-        scene = context.scene
-        props = scene.housemaker_props
-        obj = context.active_object
+        layout.label(text="House Maker Addon")
+        # scene = context.scene
+        # props = scene.housemaker_props
+        # obj = context.active_object
 
-        # Create base house pieces
-        layout.label(text="House Modules:")
+       
+        # layout.separator()
+
+
+
+
+
+# House modules panel 
+class HOUSEMAKER_PT_house_modules_panel(bpy.types.Panel):
+    bl_label = "House Modules"
+    bl_idname = "HOUSEMAKER_PT_house_modules_panel"
+    bl_parent_id = "HOUSEMAKER_PT_main_panel"
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = "House Maker"
+
+
+    def draw(self, context):
+        pass
+       
+    
+
+class HOUSEMAKER_PT_walls_panel(bpy.types.Panel):
+    bl_label = "Wall Settings"
+    bl_idname = "HOUSEMAKER_PT_walls_panel"
+    bl_parent_id = "HOUSEMAKER_PT_house_modules_panel"
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = "House Maker"
+    bl_options = {'DEFAULT_CLOSED'}
+
+    def draw(self, context):
+        layout = self.layout
+        # props = context.scene.housemaker_props
+
+        layout.label(text="Wall settings will go here.")
+
+    
+
+# Roof panel 
+class HOUSEMAKER_PT_roof_panel(bpy.types.Panel):
+    bl_label = "Roof Setttings"
+    bl_idname = "HOUSEMAKER_PT_roof_panel"
+    bl_parent_id = "HOUSEMAKER_PT_house_modules_panel"
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = "House Maker"
+    bl_options = {'DEFAULT_CLOSED'}
+    
+    def draw(self, context):
+
+        layout = self.layout
+        props = context.scene.housemaker_props
+
+        col = layout.column(align=True)
+        col.prop(props, "roof_width")
+        col.prop(props, "roof_depth")
+        col.prop(props, "wall_height")
+        col.prop(props, "roof_pitch")
+        layout.operator("housemaker.add_roof", text="Add Slanted Roof")
+
+class HOUSEMAKER_PT_house_module_footer(bpy.types.Panel):
+    bl_label = ""
+    bl_idname = "HOUSEMAKER_PT_house_module_footer"
+    bl_parent_id = "HOUSEMAKER_PT_house_modules_panel"
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = "House Maker"
+    bl_options = {'HIDE_HEADER'}
+
+    def draw(self, context):
+        layout = self.layout
         layout.operator("housemaker.add_house_module", text="Add House Module")
 
-        layout.separator()
 
-        # Rename the active object
-        layout.label(text="Active Object:")
-        
+
+# Move house panel 
+class HOUSEMAKER_PT_move_panel(bpy.types.Panel):
+    bl_label = "Move House"
+    bl_idname = "HOUSEMAKER_PT_move_panel"
+    bl_parent_id = "HOUSEMAKER_PT_main_panel"
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = "House Maker"
+    bl_options = {'DEFAULT_CLOSED'}
+
+    def draw(self, context):
+        layout = self.layout
+        props = context.scene.housemaker_props
+
+        col = layout.column(align=True)
+        col.prop(props, "offset_x")
+        col.prop(props, "offset_y")
+        col.prop(props, "offset_z")
+        layout.operator("housemaker.move_active", text="Move Active House Object")
+
+
+
+# Rename panel
+class HOUSEMAKER_PT_rename_panel(bpy.types.Panel):
+    bl_label = "Rename Active Object"
+    bl_idname = "HOUSEMAKER_PT_rename_panel"
+    bl_parent_id = "HOUSEMAKER_PT_main_panel"
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = "House Maker"
+    bl_options = {'DEFAULT_CLOSED'}
+
+    def draw(self, context):
+        layout = self.layout
+        props = context.scene.housemaker_props
+    
         if props.name != "":
             layout.prop(props, "name", text="Rename Active Object")
             layout.operator("housemaker.apply_rename", text="Apply Rename to Active")
@@ -305,27 +411,6 @@ class HOUSEMAKER_PT_main_panel(bpy.types.Panel):
         else:
             layout.label(text="No active object selected")
 
-        layout.separator()
-
-        # Move selected house object
-        layout.label(text="Move Active House Object:")
-        col = layout.column(align=True)
-        col.prop(props, "offset_x")
-        col.prop(props, "offset_y")
-        col.prop(props, "offset_z")
-
-        layout.operator("housemaker.move_active", text="Move House Object")
-
-        layout.separator()
-
-        layout.label(text="Roof Settings:")
-        col = layout.column(align=True)
-        col.prop(props, "roof_width")
-        col.prop(props, "roof_depth")
-        col.prop(props, "wall_height")
-        col.prop(props, "roof_pitch")
-
-        layout.operator("housemaker.add_roof", text="Add Slanted Roof")
 
 
 # Utility Functions
@@ -336,15 +421,25 @@ def rename_active_object(obj, newName=""):
 
 # Registration
 
-
-
 classes = (
     HOUSEMAKER_Properties,
     HOUSEMAKER_OT_add_house_module,
     HOUSEMAKER_OT_move_active,
     HOUSEMAKER_OT_apply_rename,
     HOUSEMAKER_OT_add_roof,
+    # panels 
     HOUSEMAKER_PT_main_panel,
+    # panels - House Modules
+    HOUSEMAKER_PT_house_modules_panel,
+    HOUSEMAKER_PT_walls_panel,
+    HOUSEMAKER_PT_roof_panel,
+    HOUSEMAKER_PT_house_module_footer,
+    # panels - House Modules
+    # panels - Config
+    HOUSEMAKER_PT_rename_panel,
+    HOUSEMAKER_PT_move_panel,
+    # panels - Config
+
     CLICKDETECT_OT_modal
     
 )
@@ -362,7 +457,7 @@ def register():
     if auto_start_click_detector not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(auto_start_click_detector)
 
-    # 🔽 call once so it starts in *this* session too
+    # Start the click detector immediately
     auto_start_click_detector(None)
 
 
