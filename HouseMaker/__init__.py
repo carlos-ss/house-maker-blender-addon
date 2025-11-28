@@ -97,6 +97,24 @@ class HOUSEMAKER_Properties(bpy.types.PropertyGroup):
         max=89.9,
     )  # type: ignore
 
+    offset_target: EnumProperty(
+        name="Axis",
+        description="Which offset property to update",
+        items=[
+            ('X', "Offset X", "Update offset_x"),
+            ('Y', "Offset Y", "Update offset_y"),
+            ('Z', "Offset Z", "Update offset_z"),
+        ],
+        default='X',
+    ) # type: ignore
+
+
+    offset_value: FloatProperty(
+        name="Value",
+        description="Value to assign to the selected offset",
+        default=0.0,
+    ) # type: ignore
+
 
 # Operators
 
@@ -191,6 +209,14 @@ class HOUSEMAKER_OT_move_active(bpy.types.Operator):
         if not obj:
             self.report({'WARNING'}, "No active object to move")
             return {'CANCELLED'}
+        
+        if props.offset_target == 'X':
+            props.offset_x = props.offset_value
+        elif props.offset_target == 'Y':
+            props.offset_y = props.offset_value
+        elif props.offset_target == 'Z':
+            props.offset_z = props.offset_value
+
 
         obj.location.x = props.offset_x
         obj.location.y = props.offset_y
@@ -198,8 +224,6 @@ class HOUSEMAKER_OT_move_active(bpy.types.Operator):
 
         self.report({'INFO'}, f"Moved {obj.name} to {tuple(obj.location)}")
         return {'FINISHED'}
-
-
 
 class HOUSEMAKER_OT_apply_rename(bpy.types.Operator):
     """Apply the persistent name to the active object"""
@@ -218,7 +242,7 @@ class HOUSEMAKER_OT_apply_rename(bpy.types.Operator):
         rename_active_object(obj, newName=props.name)
         self.report({'INFO'}, f"Renamed active object to {obj.name}")
         return {'FINISHED'}
-    
+
 class HOUSEMAKER_OT_add_roof(bpy.types.Operator):
     
     """Add a simple slanted (gable) roof"""
@@ -283,20 +307,10 @@ class HOUSEMAKER_PT_main_panel(bpy.types.Panel):
     bl_region_type = 'UI'
     bl_category = "House Maker"
 
-
     def draw(self, context):
     
         layout = self.layout
         layout.label(text="House Maker Addon")
-        # scene = context.scene
-        # props = scene.housemaker_props
-        # obj = context.active_object
-
-       
-        # layout.separator()
-
-
-
 
 
 # House modules panel 
@@ -308,12 +322,10 @@ class HOUSEMAKER_PT_house_modules_panel(bpy.types.Panel):
     bl_region_type = 'UI'
     bl_category = "House Maker"
 
-
     def draw(self, context):
         pass
-       
-    
 
+# House module subpanels
 class HOUSEMAKER_PT_walls_panel(bpy.types.Panel):
     bl_label = "Wall Settings"
     bl_idname = "HOUSEMAKER_PT_walls_panel"
@@ -329,9 +341,7 @@ class HOUSEMAKER_PT_walls_panel(bpy.types.Panel):
 
         layout.label(text="Wall settings will go here.")
 
-    
 
-# Roof panel 
 class HOUSEMAKER_PT_roof_panel(bpy.types.Panel):
     bl_label = "Roof Setttings"
     bl_idname = "HOUSEMAKER_PT_roof_panel"
@@ -365,7 +375,7 @@ class HOUSEMAKER_PT_house_module_footer(bpy.types.Panel):
     def draw(self, context):
         layout = self.layout
         layout.operator("housemaker.add_house_module", text="Add House Module")
-
+# House module subpanels
 
 
 # Move house panel 
@@ -383,9 +393,8 @@ class HOUSEMAKER_PT_move_panel(bpy.types.Panel):
         props = context.scene.housemaker_props
 
         col = layout.column(align=True)
-        col.prop(props, "offset_x")
-        col.prop(props, "offset_y")
-        col.prop(props, "offset_z")
+        col.prop(props, "offset_target", text="Property")
+        col.prop(props, "offset_value", text="Value")
         layout.operator("housemaker.move_active", text="Move Active House Object")
 
 
